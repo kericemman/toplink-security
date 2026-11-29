@@ -113,15 +113,7 @@ export const mainHtml = String.raw`<section class="hero">
         <p>The Decision Room™ is a private conversation to examine the situation, test assumptions and clarify a practical next move. It is not generic coaching and does not require an organizational engagement.</p>
         <a class="btn btn-dark" href="/decision-room">View the Decision Partnership <span class="arrow">↗</span></a>
       </div>
-      <aside class="partnership-panel">
-        <div class="eyebrow">The Decision Room™</div>
-        <div class="price"><strong>US$295</strong><span>/ 45 minutes</span></div>
-        <p style="font-size:.87rem;margin-top:12px">A private, focused conversation with an independent security and risk adviser.</p>
-        <hr class="panel-rule">
-        <div class="panel-detail"><b>01</b><span>Examine the situation and decision.</span></div>
-        <div class="panel-detail"><b>02</b><span>Pressure-test assumptions and implications.</span></div>
-        <div class="panel-detail"><b>03</b><span>Receive a concise Decision Note™ after the session.</span></div>
-      </aside>
+      
     </div>
   </section>
 
