@@ -35,7 +35,7 @@ sudo nginx -t
 sudo systemctl reload nginx
 
 for attempt in {1..15}; do
-  if curl --fail --silent http://127.0.0.1:5000/api/ready >/dev/null; then
+  if curl --fail --silent http://127.0.0.1:5007/api/ready >/dev/null; then
     echo "TopLink Security deployment is healthy."
     exit 0
   fi

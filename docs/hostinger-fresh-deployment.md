@@ -45,7 +45,7 @@ actual installation path.
    ```dotenv
    NODE_ENV=production
    HOST=127.0.0.1
-   PORT=5000
+   PORT=5007
    MONGO_URI=<production MongoDB connection string>
    JWT_SECRET=<long unique random secret>
    DOWNLOAD_TOKEN_SECRET=<different long unique random secret>
@@ -104,7 +104,7 @@ actual installation path.
    `VITE_API_URL` when invoking the script.
 
 The Nginx root is `/var/www/toplink-1/frontend/dist`. The API binds only to
-`127.0.0.1:5000`, and Nginx proxies `/api/` to it; do not expose port 5000
+`127.0.0.1:5007`, and Nginx proxies `/api/` to it; do not expose port 5007
 publicly. After Certbot, confirm HTTPS redirects and certificate renewal.
 
 ## Post-deployment checks

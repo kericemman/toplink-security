@@ -72,7 +72,7 @@ sudo systemctl reload nginx
 sudo certbot --nginx --redirect -d toplinksecurity.co.ke -d www.toplinksecurity.co.ke
 ```
 
-Keep port `5000` closed to the public internet. The API binds to
+Keep port `5007` closed to the public internet. The production API binds to
 `127.0.0.1`, and only Nginx should communicate with it.
 
 Set `CLIENT_URL=https://toplinksecurity.co.ke,https://www.toplinksecurity.co.ke`
@@ -101,8 +101,8 @@ configured upstream. Run these on the VPS:
 ```bash
 pm2 status
 pm2 logs toplink-api --lines 100
-curl -i http://127.0.0.1:5000/api/health
-curl -i http://127.0.0.1:5000/api/ready
+curl -i http://127.0.0.1:5007/api/health
+curl -i http://127.0.0.1:5007/api/ready
 sudo nginx -t
 sudo tail -n 100 /var/log/nginx/error.log
 ```
