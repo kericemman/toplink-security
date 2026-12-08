@@ -229,7 +229,7 @@ exports.updateArticle = asyncHandler(async (req, res) => {
   article.tags = tags || article.tags;
   article.isFeatured =
     typeof isFeatured === "boolean" ? isFeatured : article.isFeatured;
-  article.coverImage = coverImage || article.coverImage;
+  if (coverImage !== undefined) article.coverImage = coverImage;
   const resultingCategory = category || article.category;
   const pdfCategory = ["Research Papers", "Executive Briefings"].includes(resultingCategory);
   if (pdfDocument) {

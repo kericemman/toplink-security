@@ -64,10 +64,14 @@ const EditArticle = () => {
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
+    setFormData((prev) => {
+      const next = { ...prev, [name]: type === "checkbox" ? checked : value };
+      if (name === "category" && PDF_ARTICLE_CATEGORIES.includes(value)) {
+        next.coverImage = null;
+        setImagePreview("");
+      }
+      return next;
+    });
   };
 
   const handleCoverUpload = async (e) => {
@@ -265,7 +269,7 @@ const EditArticle = () => {
             <p className="mt-3 text-xs leading-5 text-slate-500">PDF only, up to 10 MB. Readers can open or download it from the published page.</p>
           </div>}
 
-          <div className="rounded-3xl bg-white p-6 shadow-sm">
+          {!needsPdf && <div className="rounded-3xl bg-white p-6 shadow-sm">
             <label className="mb-3 block text-sm font-semibold text-slate-700">
               Cover Image
             </label>
@@ -288,7 +292,7 @@ const EditArticle = () => {
                 className="hidden"
               />
             </label>
-          </div>
+          </div>}
 
           <button
             type="submit"
