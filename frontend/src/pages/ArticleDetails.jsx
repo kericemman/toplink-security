@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Calendar,
   User,
@@ -9,6 +9,7 @@ import {
   List,
   FileText,
   Download,
+  X,
 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -17,6 +18,7 @@ import {
   getRelatedArticles,
 } from "../services/articleService";
 import { subscribeToNewsletter } from "../services/subscriberService";
+import api from "../services/api";
 import { formatDate } from "../utils/formatDate";
 import { FaFacebook, FaLinkedin, FaTwitter } from "react-icons/fa";
 import sanitizeHtml from "../utils/sanitizeHtml";
@@ -63,6 +65,16 @@ const addHeadingIdsToContent = (htmlContent) => {
   return tempDiv.innerHTML;
 };
 
+const resolveApiUrl = (url) => {
+  if (!url) return "";
+
+  try {
+    return new URL(url, api.defaults.baseURL || window.location.origin).toString();
+  } catch {
+    return url;
+  }
+};
+
 const ArticleDetails = () => {
   const { slug } = useParams();
 
@@ -73,6 +85,9 @@ const ArticleDetails = () => {
   const [readProgress, setReadProgress] = useState(0);
 
   const [showSubscribeModal, setShowSubscribeModal] = useState(false);
+  const [showPdfReader, setShowPdfReader] = useState(false);
+  const [pdfReaderStatus, setPdfReaderStatus] = useState("idle");
+  const pdfReaderTimer = useRef(null);
   const [hasAccess, setHasAccess] = useState(
     () => localStorage.getItem("toplink_article_access") === "true"
   );
@@ -81,6 +96,52 @@ const ArticleDetails = () => {
     email: "",
   });
   const [subscribing, setSubscribing] = useState(false);
+  const pdfUrl = resolveApiUrl(article?.pdfDocument?.url);
+  const isMongoPdf = pdfUrl.includes("/api/uploads/documents/");
+  const pdfDownloadUrl = isMongoPdf
+    ? `${pdfUrl}${pdfUrl.includes("?") ? "&" : "?"}download=1`
+    : pdfUrl;
+
+  useEffect(() => {
+    if (!showPdfReader) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setShowPdfReader(false);
+    };
+
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", closeOnEscape);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [showPdfReader]);
+
+  useEffect(() => {
+    if (!showPdfReader || !isMongoPdf) {
+      setPdfReaderStatus("idle");
+      return undefined;
+    }
+
+    setPdfReaderStatus("loading");
+    pdfReaderTimer.current = window.setTimeout(() => {
+      setPdfReaderStatus((status) => status === "loading" ? "error" : status);
+    }, 15000);
+
+    return () => window.clearTimeout(pdfReaderTimer.current);
+  }, [showPdfReader, isMongoPdf, pdfUrl]);
+
+  const handlePdfReaderLoad = () => {
+    window.clearTimeout(pdfReaderTimer.current);
+    setPdfReaderStatus("loaded");
+  };
+
+  const handlePdfReaderError = () => {
+    window.clearTimeout(pdfReaderTimer.current);
+    setPdfReaderStatus("error");
+  };
 
   useEffect(() => {
     let active = true;
@@ -340,16 +401,19 @@ const ArticleDetails = () => {
                     <h2 id="article-pdf-title" className="text-lg font-extrabold text-[var(--site-navy)]">Read the full document</h2>
                     <p className="mt-1 break-words text-sm text-[var(--site-muted)]">{article.pdfDocument.originalName || "PDF document"}</p>
                     <div className="mt-4 flex flex-wrap gap-3">
-                      <a href={article.pdfDocument.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded bg-[var(--site-navy)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--site-teal)]">
+                      <button
+                        type="button"
+                        onClick={() => setShowPdfReader(true)}
+                        className="inline-flex min-h-11 items-center gap-2 rounded bg-[var(--site-navy)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--site-teal)]"
+                      >
                         <FileText size={16} aria-hidden="true" /> Read PDF
-                      </a>
-                      <a href={article.pdfDocument.url} download={article.pdfDocument.originalName || true} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded border border-[var(--site-navy)] px-4 py-2 text-sm font-semibold text-[var(--site-navy)] hover:bg-white">
+                      </button>
+                      <a href={pdfDownloadUrl} download={article.pdfDocument.originalName || true} className="inline-flex min-h-11 items-center gap-2 rounded border border-[var(--site-navy)] px-4 py-2 text-sm font-semibold text-[var(--site-navy)] hover:bg-white">
                         <Download size={16} aria-hidden="true" /> Download PDF
                       </a>
                     </div>
                   </div>
                 </div>
-                <iframe title={`Read ${article.title}`} src={article.pdfDocument.url} className="mt-6 hidden h-[75vh] w-full rounded border border-[var(--site-line)] lg:block" />
               </section>
             )}
             <div
@@ -586,6 +650,76 @@ const ArticleDetails = () => {
               from TopLink Security.
             </p>
           </div>
+        </div>
+      )}
+
+      {showPdfReader && article?.pdfDocument?.url && (
+        <div
+          className="fixed inset-0 z-[240] flex items-center justify-center bg-black/75 p-2 sm:p-5"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowPdfReader(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pdf-reader-title"
+            className="flex h-[96vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl sm:h-[92vh]"
+          >
+            <header className="flex shrink-0 items-center justify-between gap-4 border-b border-[var(--site-line)] px-4 py-3 sm:px-6">
+              <div className="min-w-0">
+                <h2 id="pdf-reader-title" className="truncate text-base font-bold text-[var(--site-navy)] sm:text-lg">
+                  {article.pdfDocument.originalName || article.title}
+                </h2>
+                <p className="text-xs text-[var(--site-muted)]">PDF reader</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPdfReader(false)}
+                  aria-label="Close PDF reader"
+                  className="flex h-10 w-10 items-center justify-center rounded text-[var(--site-navy)] hover:bg-[var(--site-paper)]"
+                >
+                  <X size={22} aria-hidden="true" />
+                </button>
+              </div>
+            </header>
+            {isMongoPdf ? (
+              <>
+                <div className="relative flex min-h-0 flex-1 bg-white">
+                  <iframe
+                    key={pdfUrl}
+                    title={`Read ${article.title}`}
+                    src={pdfUrl}
+                    onLoad={handlePdfReaderLoad}
+                    onError={handlePdfReaderError}
+                    className="min-h-0 w-full flex-1 bg-white"
+                  />
+                  {pdfReaderStatus === "loading" && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-white/90 text-sm font-semibold text-[var(--site-muted)]" role="status">
+                      Opening PDF…
+                    </div>
+                  )}
+                </div>
+                {pdfReaderStatus === "error" && (
+                  <div className="flex shrink-0 flex-wrap items-center justify-center gap-3 border-t border-[var(--site-line)] bg-[var(--site-paper)] px-4 py-3 text-center">
+                    <p className="text-sm text-[var(--site-muted)]">The reader didn’t open. Download the PDF to read it offline.</p>
+                    <a href={pdfDownloadUrl} download={article.pdfDocument.originalName || true} className="inline-flex min-h-10 items-center gap-2 rounded bg-[var(--site-navy)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--site-teal)]">
+                      <Download size={16} aria-hidden="true" /> Download for offline reading
+                    </a>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-[var(--site-paper)] px-6 text-center">
+                <FileText size={32} className="text-[var(--site-teal)]" aria-hidden="true" />
+                <p className="max-w-lg text-sm leading-6 text-[var(--site-muted)]">
+                  This PDF is still stored on the old file host and cannot be previewed here. Re-upload it in Admin to enable the in-page reader. Close this window to use the separate Download PDF button.
+                </p>
+              </div>
+            )}
+          </section>
         </div>
       )}
     </article>

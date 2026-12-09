@@ -22,7 +22,9 @@ const singleFile = (allowedTypes) => (req, res, next) => {
         fileSize: MAX_FILE_SIZE,
         files: 1,
         fields: 0,
-        parts: 1,
+        // Busboy emits `partsLimit` when the count reaches the limit, so use
+        // 2 to allow the single file and reject a second multipart part.
+        parts: 2,
       },
     });
   } catch {
@@ -83,6 +85,10 @@ const singleFile = (allowedTypes) => (req, res, next) => {
   parser.on("filesLimit", () => {
     res.statusCode = 400;
     failure = new Error("Only one file can be uploaded at a time");
+  });
+  parser.on("fieldsLimit", () => {
+    res.statusCode = 400;
+    failure = new Error("Unexpected multipart fields");
   });
   parser.on("partsLimit", () => {
     res.statusCode = 400;

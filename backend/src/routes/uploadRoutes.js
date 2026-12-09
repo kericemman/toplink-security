@@ -6,6 +6,7 @@ const {
 const {
   uploadImage,
   uploadDocument,
+  getStoredDocument,
   deleteUpload,
 } = require("../controllers/uploadController");
 const { protect } = require("../middlewares/authMiddleware");
@@ -21,6 +22,7 @@ router.post(
   documentUpload,
   uploadDocument
 );
+router.get("/documents/:id", getStoredDocument);
 router.delete("/", protect, adminOnly, deleteUpload);
 
 module.exports = router;
